@@ -23,9 +23,19 @@
    ```
 
 5. Дождаться сообщения об успешной установке в Recovery.
-6. Перезагрузиться в систему. Первый запуск может быть заметно дольше обычного.
+6. Если Recovery требует перезапустить само Recovery для продолжения установки на другом slot, разрешить этот перезапуск и снова выбрать `Apply from ADB` только для того же проверенного ZIP.
+7. Перезагрузиться в систему. Первый запуск может быть заметно дольше обычного.
 
 Показатель ADB sideload около 47% на компьютере не обязательно означает ошибку: Recovery может продолжать распаковку и применение payload. Ориентируйтесь на итог Recovery и exit status.
+
+`Total xfer: 0.00x` вместе с немедленным возвратом в меню означает, что Recovery отклонил пакет до передачи payload. Для signed OTA от 29 августа причинной строкой было:
+
+```text
+Failed to open /system/etc/security/otacerts.zip: Duplicate entries in archive
+kDownloadMetadataSignatureVerificationError (25)
+```
+
+Такой ZIP прошивать повторно бессмысленно: требуется исправить post-build signing и создать новый пакет.
 
 ## Firmware отдельно не прошивается
 
@@ -43,3 +53,5 @@ adb shell getenforce
 ```
 
 Затем вручную проверьте связь, Wi-Fi, Bluetooth, камеры, звук, датчики, отпечаток, зарядку, шифрование и перезагрузку. Успешный setup wizard — это install verification, а не полная функциональная сертификация.
+
+Для signed-сборки дополнительно проверьте `getprop ro.build.tags` (`release-keys`), `getenforce` (`Enforcing`), наличие `phone`/`isub`/`iphonesubinfo`, работу SystemUI и непустой `gsm.version.baseband`. Проверка в permissive-режиме является диагностикой, а не успешным результатом.

@@ -61,6 +61,48 @@ duplicate entry for genfs entry
 
 Legacy scatter XML не является верхнеуровневым Download-XML SP Flash Tool V6. Правильный файл — `images/download_agent/flash.xml`; рядом обязаны быть `DA_BR.bin` и `flash.xsd`. Authentication при этом не требуется.
 
+## 11. Baseband пуст, хотя `md1img` прошит
+
+Не делайте вывод только по наличию modem image. Проверьте `vendor.mtk.md1.status`, CCCI и kernel log. Строки `MD_BOOT_HS2_FAIL`, `early exception detected` и `nvram_main.c` указывают на modem/NVRAM handshake. Если тот же отказ воспроизводится в stock/engineering/crDroid, причина не в Lineage framework.
+
+После SPFT `Format All` вероятна потеря per-device NVRAM/NVDATA. Чужой полный NVRAM-дамп не является корректным решением. Подробности: [[Радиомодуль, IMEI и NVRAM|16-Radio-NVRAM-and-META]].
+
+## 12. Bootfreeze после возврата к LineageOS
+
+На `fleur` найдено несовпадение MDPM callback signature, которое срабатывает при включённом CFI. Не отключайте CFI как постоянное решение. Примените kernel patch и пересоберите target-files инкрементально. Подробности: [[Ядро, CFI и bootfreeze|17-Kernel-CFI-and-Boot]].
+
+## 13. Signed ROM загружается без SystemUI и телефонии
+
+Если APK уже подписаны новым platform key, а SELinux `mac_permissions.xml` всё ещё содержит test certificate, privileged packages попадут в неправильные домены. Симптомы: SystemUI crash-loop, `u:r:priv_app`, AVC на системные properties, отсутствие phone services и пустой Baseband.
+
+Permissive может подтвердить гипотезу, но не является исправлением. Нужно переписать все соответствующие policy documents и проверить точную топологию до создания OTA.
+
+## 14. Recovery сообщает duplicate entry в `otacerts.zip`
+
+Причинный пример:
+
+```text
+Failed to open /system/etc/security/otacerts.zip: Duplicate entries in archive
+kDownloadMetadataSignatureVerificationError (25)
+```
+
+Проверяйте вложенные ZIP в BOOT и SYSTEM через `ZipInfo`, а не только `namelist()`/последний payload. В каждом должен быть единственный `releasekey.x509.pem`. Пакет `20260829T145842Z` непригоден.
+
+## 15. Verifier падает с `No space left on device`, хотя на диске сотни ГБ
+
+Проверьте `df -hT /tmp`. В WSL `/tmp` может быть отдельным tmpfs около половины RAM-limit. Укажите `TMPDIR` на ext4 VHDX:
+
+```bash
+mkdir -p ~/android/lineage-23.2/out/verify-tmp
+TMPDIR=~/android/lineage-23.2/out/verify-tmp python3 scripts/ubuntu/verify_signed_release.py ...
+```
+
+Не объявляйте пакет проверенным после инфраструктурного падения verifier.
+
+## 16. Recovery перешло на другой slot
+
+Virtual A/B OTA пишет неактивный slot. Запрос Recovery перезапустить Recovery и появление другого slot могут быть штатной частью установки. Но при `Total xfer: 0.00x` и metadata signature error пакет не был применён; не переключайте slot вслепую и сначала сохраните recovery log.
+
 ## Метод диагностики
 
 Всегда сохраняйте полный лог и находите первый причинный `FAILED`/`ERROR`, а не последнюю строку `ninja failed`. Формулируйте одну гипотезу, делайте минимальное изменение, добавляйте regression test и повторяйте ту же цель с сохранённым `out`.

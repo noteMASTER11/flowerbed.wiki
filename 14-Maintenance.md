@@ -87,6 +87,16 @@ sha256sum /путь/к/артефакту.zip
 
 Затем выполняются проверки из [[Проверка артефактов|08-Artifact-Verification]] и, после отдельного решения о прошивке, протокол `docs/device-validation.md`.
 
+Для signed release дополнительно:
+
+```bash
+mkdir -p ~/android/lineage-23.2/out/verify-tmp
+TMPDIR=~/android/lineage-23.2/out/verify-tmp \
+  python3 scripts/ubuntu/verify_signed_release.py ...
+```
+
+Не используйте tmpfs `/tmp` для полного verifier крупных target-files. Проверка должна подтвердить обе вложенные `otacerts.zip`, SELinux signer topology, AVB chain, APK/APEX keys и связь fastboot/OTA с одним target-files.
+
 ## Версионирование статуса
 
 Используйте точные формулировки:
@@ -96,3 +106,16 @@ sha256sum /путь/к/артефакту.zip
 - **device-tested** — заполнена вся функциональная матрица.
 
 Новая сборка не наследует статус `device-tested` автоматически от предыдущей.
+
+`Unsigned`, `signed`, разные signing lineages и разные build ID ведутся отдельно. Прохождение старой версии verifier не переносится на пакет, для которого позже обнаружен пробел проверки. Дефектные signed packages следует явно перечислять как отозванные лабораторные артефакты.
+
+## Private device state
+
+После любого сервисного восстановления храните вне Git:
+
+- резервные копии NVRAM/NVDATA/protect-разделов;
+- IMEI/serial/MAC и связанные отчёты;
+- приватный release keyset и recovery materials;
+- журналы, которые могут содержать идентификаторы.
+
+Wiki и публичные отчёты должны содержать только обезличенные причинные строки, публичные firmware hashes и воспроизводимые source/build изменения.

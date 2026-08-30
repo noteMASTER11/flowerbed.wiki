@@ -122,3 +122,29 @@ Please select the ./download_agent/flash.xml in the load.
 2. Device tree нельзя оценивать отдельно от общей policy соответствующей ветки Android.
 3. Дублирование SELinux обычно означает, что локальное решение уже было перенесено в общий слой.
 4. Успешная компиляция не заменяет проверку структуры ZIP, firmware и физическую установку.
+
+## Продолжение: аппаратный bring-up 28–29 августа
+
+После первой загрузки стало ясно, что состояние тестового аппарата нельзя смешивать с качеством ROM. Ранее выполненный SPFT `Format All` уничтожил уникальные modem/NVRAM данные. Отсутствие Baseband/IMEI одинаково воспроизводилось в LineageOS и ранее рабочем crDroid. Смена modem P76/P89 не помогла; CCCI указывал на `nvram_main.c`.
+
+Инженерная `FACTORY-FLEUR-0126_11.0` и DFT `IMEI Repair` вернули работу модема. META-переход оставался нестабильным и не дал надёжно повторяемого `Store IMEI in NVRAM`. Подробная обезличенная последовательность находится в [[главе NVRAM|16-Radio-NVRAM-and-META]].
+
+## Продолжение: MDPM/CFI bootfreeze
+
+Повторяемый bootfreeze был локализован до несовпадения function pointer signature в MT6781 MDPM. Патч исправил типы callback и сохранил CFI/LTO. Исправленный boot проверен на устройстве и связан с target-files через provenance. Это шестой device patch плюс отдельный kernel patch, а не причина отключать CFI.
+
+## Продолжение: post-build signing
+
+Три итерации показали три разных уровня отказа:
+
+| Build ID | Результат | Причина/статус |
+| --- | --- | --- |
+| `20260829T094845Z` | Android загрузился, SystemUI/telephony сломаны | stale test platform cert в SELinux `mac_permissions.xml` |
+| `20260829T145842Z` | Recovery отклонил до payload | duplicate `/proc/.../releasekey.x509.pem` во вложенном `otacerts.zip` |
+| `20260829T154618Z` | signing и ручная trust-проверка прошли | полный verifier остановлен заполнением tmpfs `/tmp`; установки не было |
+
+Ни один из этих signed ZIP не имеет статуса готового install-verified релиза. Подробности и acceptance gate: [[Post-build signing|18-Post-Build-Signing]].
+
+## Исправление прежнего вывода
+
+Таблица успешных проходов выше относится к **unsigned** build artifacts от 28 августа. Она не доказывает пригодность последующих post-build signed пакетов. Статус должен привязываться к точному build ID и SHA-256.

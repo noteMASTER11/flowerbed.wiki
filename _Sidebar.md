@@ -20,3 +20,7 @@
 - [[Ядро, CFI и bootfreeze|17-Kernel-CFI-and-Boot]]
 - [[Post-build signing|18-Post-Build-Signing]]
 - [[Журнал 28–29 августа 2026|19-Lab-Journal-2026-08-28-29]]
+
+### Инженерная ROM
+
+- [[Адаптация для повседневного использования|20-Engineering-ROM-Daily-Use]]
